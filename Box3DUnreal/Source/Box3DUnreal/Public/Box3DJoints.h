@@ -79,6 +79,11 @@ public:
 
 namespace Box3D
 {
+	/** Transform-only form used when the caller already has both world transforms. */
+	void BOX3DUNREAL_API BuildJointFrames(const b3WorldTransform& TransformA,
+		const b3WorldTransform& TransformB, const FVector& WorldAnchor,
+		const FVector& WorldAxis, b3Transform& OutFrameA, b3Transform& OutFrameB);
+
 	/** World anchor + axis -> the two body-local joint frames. Z is put along Axis, since
 	 *  box3d defines every limit about the frame Z. */
 	void BOX3DUNREAL_API BuildJointFrames(b3BodyId BodyA, b3BodyId BodyB, const FVector& WorldAnchor,

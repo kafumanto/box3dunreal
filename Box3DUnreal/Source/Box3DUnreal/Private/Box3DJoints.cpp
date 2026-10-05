@@ -76,8 +76,9 @@ namespace
 	}
 }
 
-void Box3D::BuildJointFrames(b3BodyId BodyA, b3BodyId BodyB, const FVector& WorldAnchor,
-	const FVector& WorldAxis, b3Transform& OutFrameA, b3Transform& OutFrameB)
+void Box3D::BuildJointFrames(const b3WorldTransform& TransformA, const b3WorldTransform& TransformB,
+	const FVector& WorldAnchor, const FVector& WorldAxis,
+	b3Transform& OutFrameA, b3Transform& OutFrameB)
 {
 	// Z along the axis: box3d defines every limit about the frame Z.
 	FVector Axis = WorldAxis.GetSafeNormal();
@@ -85,25 +86,30 @@ void Box3D::BuildJointFrames(b3BodyId BodyA, b3BodyId BodyB, const FVector& Worl
 	{
 		Axis = FVector::UpVector;
 	}
-	const FQuat WorldRotation = FRotationMatrix::MakeFromZ(Axis).ToQuat();
-
-	const b3Quat AnchorQuat = ToBox3DQuat(WorldRotation);
+	const b3Quat AnchorQuat = ToBox3DQuat(FRotationMatrix::MakeFromZ(Axis).ToQuat());
 	const b3Pos AnchorPos = ToBox3DPosition(WorldAnchor);
 
-	auto ToLocal = [&AnchorPos, &AnchorQuat](b3BodyId Body)
+	auto ToLocal = [&AnchorPos, &AnchorQuat](const b3WorldTransform& Transform)
 	{
-		const b3WorldTransform Xf = b3Body_GetTransform(Body);
-		const b3Pos Delta{ AnchorPos.x - Xf.p.x, AnchorPos.y - Xf.p.y, AnchorPos.z - Xf.p.z };
+		const b3Pos Delta{ AnchorPos.x - Transform.p.x, AnchorPos.y - Transform.p.y,
+			AnchorPos.z - Transform.p.z };
 
 		b3Transform Out;
-		Out.p = b3InvRotateVector(Xf.q,
+		Out.p = b3InvRotateVector(Transform.q,
 			b3Vec3{ static_cast<float>(Delta.x), static_cast<float>(Delta.y), static_cast<float>(Delta.z) });
-		Out.q = b3InvMulQuat(Xf.q, AnchorQuat);
+		Out.q = b3InvMulQuat(Transform.q, AnchorQuat);
 		return Out;
 	};
 
-	OutFrameA = ToLocal(BodyA);
-	OutFrameB = ToLocal(BodyB);
+	OutFrameA = ToLocal(TransformA);
+	OutFrameB = ToLocal(TransformB);
+}
+
+void Box3D::BuildJointFrames(b3BodyId BodyA, b3BodyId BodyB, const FVector& WorldAnchor,
+	const FVector& WorldAxis, b3Transform& OutFrameA, b3Transform& OutFrameB)
+{
+	BuildJointFrames(b3Body_GetTransform(BodyA), b3Body_GetTransform(BodyB), WorldAnchor,
+		WorldAxis, OutFrameA, OutFrameB);
 }
 
 FBox3DJointHandle UBox3DJointLibrary::CreateSphericalJoint(UBox3DBodyComponent* BodyA,

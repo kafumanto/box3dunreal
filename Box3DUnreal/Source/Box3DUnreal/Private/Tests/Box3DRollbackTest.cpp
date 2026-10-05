@@ -1,5 +1,7 @@
 // Author: Antonio Lattanzio - emptyvessel
 
+#if WITH_DEV_AUTOMATION_TESTS
+
 
 #include "Box3DConversion.h"
 #include "Box3DLog.h"
@@ -203,3 +205,5 @@ namespace
 	}
 #endif
 } // namespace
+
+#endif // WITH_DEV_AUTOMATION_TESTS

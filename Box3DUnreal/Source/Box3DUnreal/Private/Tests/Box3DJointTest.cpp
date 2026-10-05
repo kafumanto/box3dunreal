@@ -1,5 +1,7 @@
 // Author: Antonio Lattanzio - emptyvessel
 
+#if WITH_DEV_AUTOMATION_TESTS
+
 
 #include "Box3DConversion.h"
 #include "Box3DJoints.h"
@@ -92,62 +94,51 @@ namespace
 		UE_LOG(LogBox3D, Log, TEXT(" -- joint frames --"));
 
 		// No FScopedLengthUnits: the Unreal cm<->m factor is a separate global it would not move.
-		const b3WorldId World = MakeJointWorld();
-
 		// Off-origin and rotated so an identity-frame bug cannot pass by luck. Unreal cm.
 		const FVector WorldAnchor(120.0, -80.0, 260.0);
 		const FVector WorldAxis(0.0, 1.0, 0.0);
 
-		b3BodyDef DefA = b3DefaultBodyDef();
-		DefA.type = b3_staticBody;
-		DefA.position = Box3D::ToBox3DPosition(FVector(100.0, -100.0, 200.0));
-		DefA.rotation = Box3D::ToBox3DQuat(FRotator(0.0, 35.0, 0.0).Quaternion());
-		const b3BodyId BodyA = b3CreateBody(World, &DefA);
-
-		b3BodyDef DefB = b3DefaultBodyDef();
-		DefB.type = b3_staticBody;
-		DefB.position = Box3D::ToBox3DPosition(FVector(140.0, -60.0, 320.0));
-		DefB.rotation = Box3D::ToBox3DQuat(FRotator(15.0, -20.0, 0.0).Quaternion());
-		const b3BodyId BodyB = b3CreateBody(World, &DefB);
+		const b3WorldTransform TransformA{
+			Box3D::ToBox3DPosition(FVector(100.0, -100.0, 200.0)),
+			Box3D::ToBox3DQuat(FRotator(0.0, 35.0, 0.0).Quaternion()) };
+		const b3WorldTransform TransformB{
+			Box3D::ToBox3DPosition(FVector(140.0, -60.0, 320.0)),
+			Box3D::ToBox3DQuat(FRotator(15.0, -20.0, 0.0).Quaternion()) };
 
 		b3Transform FrameA, FrameB;
-		Box3D::BuildJointFrames(BodyA, BodyB, WorldAnchor, WorldAxis, FrameA, FrameB);
+		Box3D::BuildJointFrames(TransformA, TransformB, WorldAnchor, WorldAxis, FrameA, FrameB);
 
-		auto FrameToWorld = [](b3BodyId Body, const b3Transform& Frame)
+		auto FrameToWorld = [](const b3WorldTransform& Xf, const b3Transform& Frame)
 		{
-			const b3WorldTransform Xf = b3Body_GetTransform(Body);
 			const b3Vec3 Rotated = b3RotateVector(Xf.q, Frame.p);
 			return Box3D::FromBox3DPosition(b3Pos{ Xf.p.x + Rotated.x, Xf.p.y + Rotated.y, Xf.p.z + Rotated.z });
 		};
 
-		const FVector RoundTripA = FrameToWorld(BodyA, FrameA);
-		const FVector RoundTripB = FrameToWorld(BodyB, FrameB);
+		const FVector RoundTripA = FrameToWorld(TransformA, FrameA);
+		const FVector RoundTripB = FrameToWorld(TransformB, FrameB);
 
 		CheckNear(Tally, FVector::Dist(RoundTripA, WorldAnchor), 0.0, 0.5,
 			TEXT("frame A round-trips to the world anchor"));
 		CheckNear(Tally, FVector::Dist(RoundTripB, WorldAnchor), 0.0, 0.5,
 			TEXT("frame B round-trips to the world anchor"));
 
-		auto FrameAxisToWorld = [](b3BodyId Body, const b3Transform& Frame)
+		auto FrameAxisToWorld = [](const b3WorldTransform& Xf, const b3Transform& Frame)
 		{
-			const b3WorldTransform Xf = b3Body_GetTransform(Body);
 			const b3Quat WorldQ = b3MulQuat(Xf.q, Frame.q);
 			// Direction, not vector - FromBox3DVector would apply the cm<->m scale.
 			return Box3D::FromBox3DDirection(b3RotateVector(WorldQ, b3Vec3{ 0.0f, 0.0f, 1.0f }));
 		};
 
-		CheckNear(Tally, FVector::DotProduct(FrameAxisToWorld(BodyA, FrameA), WorldAxis.GetSafeNormal()), 1.0, 0.01,
+		CheckNear(Tally, FVector::DotProduct(FrameAxisToWorld(TransformA, FrameA), WorldAxis.GetSafeNormal()), 1.0, 0.01,
 			TEXT("frame A Z lies along the requested axis"));
-		CheckNear(Tally, FVector::DotProduct(FrameAxisToWorld(BodyB, FrameB), WorldAxis.GetSafeNormal()), 1.0, 0.01,
+		CheckNear(Tally, FVector::DotProduct(FrameAxisToWorld(TransformB, FrameB), WorldAxis.GetSafeNormal()), 1.0, 0.01,
 			TEXT("frame B Z lies along the requested axis"));
 
 		// A zero axis must not produce a NaN frame - the library falls back to up.
 		b3Transform DegenerateA, DegenerateB;
-		Box3D::BuildJointFrames(BodyA, BodyB, WorldAnchor, FVector::ZeroVector, DegenerateA, DegenerateB);
+		Box3D::BuildJointFrames(TransformA, TransformB, WorldAnchor, FVector::ZeroVector, DegenerateA, DegenerateB);
 		Check(Tally, FMath::IsFinite(DegenerateA.q.v.x) && FMath::IsFinite(DegenerateA.p.x),
 			TEXT("zero axis falls back to a finite frame"));
-
-		b3DestroyWorld(World);
 	}
 
 	// --- Spherical ---
@@ -590,3 +581,5 @@ namespace
 	}
 #endif
 } // namespace
+
+#endif // WITH_DEV_AUTOMATION_TESTS

@@ -1,0 +1,16 @@
+{
+	"FileVersion": 3,
+	"EngineAssociation": "",
+	"Category": "",
+	"Description": "Minimal host for Box3DUnreal automation tests.",
+	"DisableEnginePluginsByDefault": true,
+	"AdditionalPluginDirectories": [
+		"Box3DUnreal"
+	],
+	"Plugins": [
+		{
+			"Name": "Box3DUnreal",
+			"Enabled": true
+		}
+	]
+}

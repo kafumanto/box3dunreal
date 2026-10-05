@@ -24,6 +24,58 @@ set(BOX3D_DOUBLE_PRECISION ON CACHE BOOL "Store box3d translation as double")
 
 add_subdirectory(box3d)
 
+option(BOX3D_UNREAL_TESTS "Build the native Box3D test bridge for Unreal Automation" OFF)
+
+if (BOX3D_UNREAL_TESTS)
+	set(BOX3D_UPSTREAM_TEST_SOURCES
+		box3d/test/test_allocator.c
+		box3d/test/test_bitset.c
+		box3d/test/test_body.c
+		box3d/test/test_body_query.c
+		box3d/test/test_collision.c
+		box3d/test/test_compound.c
+		box3d/test/test_container.c
+		box3d/test/test_determinism.c
+		box3d/test/test_distance.c
+		box3d/test/test_height_field.c
+		box3d/test/test_hull.c
+		box3d/test/test_id.c
+		box3d/test/test_joint.c
+		box3d/test/test_large_world.c
+		box3d/test/test_manifold.c
+		box3d/test/test_math.c
+		box3d/test/test_mover.c
+		box3d/test/test_name_cache.c
+		box3d/test/test_recording.c
+		box3d/test/test_shape.c
+		box3d/test/test_table.c
+		box3d/test/test_world.c
+		box3d/shared/benchmarks.c
+		box3d/shared/determinism.c
+		box3d/shared/human.c
+		box3d/shared/overflow_color.c
+		box3d/shared/stability.c
+		box3d/shared/utils.c
+		Box3DTestBridge.c
+	)
+
+	add_library(box3d_unreal_tests STATIC ${BOX3D_UPSTREAM_TEST_SOURCES})
+	set_target_properties(box3d_unreal_tests PROPERTIES C_STANDARD 17 C_STANDARD_REQUIRED YES)
+	target_include_directories(box3d_unreal_tests PRIVATE
+		box3d/include
+		box3d/src
+		box3d/shared
+		box3d/test
+		${CMAKE_CURRENT_SOURCE_DIR}
+	)
+	if (BOX3D_DOUBLE_PRECISION)
+		target_compile_definitions(box3d_unreal_tests PRIVATE BOX3D_DOUBLE_PRECISION=1)
+	endif()
+
+	install(TARGETS box3d_unreal_tests ARCHIVE DESTINATION lib)
+	install(FILES Box3DTestBridge.h DESTINATION include)
+endif()
+
 if (MSVC)
 	# box3d forces the static CRT (/MT) at its top level. Unreal links its
 	# modules against the dynamic CRT (/MD), so override the runtime on the
@@ -33,4 +85,8 @@ if (MSVC)
 	# debug/release CRT aligned with the build configuration.
 	set_property(TARGET box3d PROPERTY
 		MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
+	if (TARGET box3d_unreal_tests)
+		set_property(TARGET box3d_unreal_tests PROPERTY
+			MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
+	endif()
 endif()

@@ -12,6 +12,7 @@ public class Box3DUnrealDeveloper : ModuleRules
 			"CoreUObject",
 			"Engine",
 			"Box3DUnreal",
+			"Box3DUpstreamTests",
 		});
 	}
 }
